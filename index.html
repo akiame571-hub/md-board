@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/src/assets/board.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script id="init-theme">
+      try {
+        document.documentElement.classList.toggle('dark', localStorage.getItem('md-board-theme') !== 'light')
+      } catch {}
+    </script>
+    <style>
+      html { background: #faf8f4; color-scheme: light }
+      html.dark { background: #181a1b; color-scheme: dark }
+    </style>
+    <title>Markdown 小黑板 (MD-Board)</title>
+    <meta name="description" content="轻量级免登录 Markdown 内容分享小黑板，专为 AI 回答阅读与 Agent 转发优化。" />
+    <meta itemprop="name" content="Markdown 小黑板 (MD-Board)" />
+    <meta itemprop="description" content="轻量级免登录 Markdown 内容分享小黑板，专为 AI 回答阅读与 Agent 转发优化。" />
+    <meta itemprop="image" content="/og-card.png" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Markdown 小黑板 (MD-Board)" />
+    <meta property="og:description" content="轻量级免登录 Markdown 内容分享小黑板，专为 AI 回答阅读与 Agent 转发优化。" />
+    <meta property="og:url" content="/" />
+    <meta property="og:image" content="/og-card.png" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

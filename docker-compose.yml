@@ -1,0 +1,13 @@
+services:
+  md-board:
+    build: .
+    ports:
+      - "${PORT:-3000}:3000"
+    volumes:
+      - md_board_data:/app/data
+    environment:
+      DB_PATH: /app/data/md-board.db
+    restart: unless-stopped
+
+volumes:
+  md_board_data:
