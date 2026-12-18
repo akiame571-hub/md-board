@@ -79,7 +79,7 @@ server {
 
 ## 配套 Antigravity 插件
 
-本项目可搭配独立的 **Markdown 小黑板 (`md-board`)** Antigravity 侧边栏插件使用：安装后在插件设置中填入你的自建域名（如 `https://md.example.com`），即可直接在 Antigravity 侧边栏内嵌打开、一键注入对话上下文，或让 Agent 通过 MCP 工具自动发布/读取短链。
+本项目可搭配独立的 Antigravity 侧边栏插件 **[agy-md-board](https://github.com/akiame571-hub/agy-md-board)** 使用：克隆安装后无需 `npm install`，在插件设置中填入你的自建域名（如 `https://md.example.com`），即可直接在 Antigravity 侧边栏内嵌打开、一键注入对话上下文，或让 Agent 通过 MCP 工具自动发布/读取短链。
 
 ## 图标与许可
 
