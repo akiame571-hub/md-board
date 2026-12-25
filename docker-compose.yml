@@ -7,6 +7,14 @@ services:
       - md_board_data:/app/data
     environment:
       DB_PATH: /app/data/md-board.db
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-60000}
+      RATE_LIMIT_MAX_POSTS: ${RATE_LIMIT_MAX_POSTS:-20}
+      MAX_DB_BYTES: ${MAX_DB_BYTES:-536870912}
+      PASTE_TTL_DAYS: ${PASTE_TTL_DAYS:-0}
+      EVICTION_POLICY: ${EVICTION_POLICY:-lru}
+      CSP_FRAME_ANCESTORS: "${CSP_FRAME_ANCESTORS:-'self' https: http://localhost:* http://127.0.0.1:*}"
     restart: unless-stopped
 
 volumes:

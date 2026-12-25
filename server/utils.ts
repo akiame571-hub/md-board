@@ -1,4 +1,15 @@
 export const MAX_CONTENT_BYTES = 500 * 1024
+export const MAX_TITLE_CHARS = 200
+export const MAX_MODEL_TAG_CHARS = 50
+
+export function clampCodePoints(str: string, maxChars: number): string {
+  return Array.from(str).slice(0, maxChars).join('').trimEnd()
+}
+
+export function normalizeTitle(rawTitle: unknown, content: string): string {
+  const candidate = (typeof rawTitle === 'string' && rawTitle.trim()) || extractTitle(content)
+  return clampCodePoints(candidate, MAX_TITLE_CHARS) || '无标题笔记'
+}
 
 // Keep the text inside fences for summaries, but never treat it as a heading.
 function* markdownLines(content: string) {

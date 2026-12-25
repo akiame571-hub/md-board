@@ -38,22 +38,31 @@ Vite 将前端写入 `dist/`，TypeScript 编译服务端到 `dist-server/`。�
 
 ## Docker 部署
 
-在装有 Docker 和 Compose 的主机上执行以下命令。
+在装有 Docker 和 Compose 的主机上，先在项目根目录 `.env` 中设置对外访问域名 `PUBLIC_BASE_URL`（生产环境 `NODE_ENV=production` 强制校验该变量），再执行：
 
 ```sh
+echo "PUBLIC_BASE_URL=https://md.example.com" > .env
 docker compose up -d --build
 ```
 
 默认访问宿主机的 3000 端口。Compose 将命名卷 `md_board_data` 挂载到 `/app/data`，用于持久化 SQLite 数据库及其 WAL 文件。
 
-| 环境变量 | 本地生产服务 | Docker Compose |
+| 环境变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `PORT` | 服务监听端口，默认 `3000` | 在项目根目录的 `.env` 中设置宿主机端口，容器内固定为 `3000` |
-| `DB_PATH` | 默认 `data/md-board.db` | 在 `docker-compose.yml` 的 `environment` 中设置，默认为 `/app/data/md-board.db` |
+| `PORT` | `3000` | 本地生产服务监听端口；Docker Compose 中用于宿主机映射端口 |
+| `DB_PATH` | `data/md-board.db`（容器 `/app/data/md-board.db`） | SQLite 数据库文件路径 |
+| `PUBLIC_BASE_URL` | 生产环境必填（Compose 默认 `http://localhost:3000`） | 对外公开访问地址（如 `https://md.example.com`），用于生成安全的 `og:url` / `og:image`，避免轻信伪造转发头 |
+| `TRUST_PROXY` | 本地 `false`，Compose `1` | Express `trust proxy` 跳数；部署在单层 Nginx 反代后设为 `1`，用于精确识别客户端限流 IP |
+| `RATE_LIMIT_WINDOW_MS` | `60000` | 匿名发布限流时间窗口（毫秒） |
+| `RATE_LIMIT_MAX_POSTS` | `20` | 单 IP 每个窗口最大发布次数（超限返回 `429` 与 `Retry-After`；设为 `0` 关闭） |
+| `MAX_DB_BYTES` | `536870912`（512 MiB） | SQLite 存储正文总字节配额（设为 `0` 不限） |
+| `PASTE_TTL_DAYS` | `0` | 笔记过期天数（`0` 表示永不过期；设置正数如 `90` 后自动清理过期记录） |
+| `EVICTION_POLICY` | `lru` | 超出总配额时的策略：`lru`（按最近访问淘汰旧笔记）或 `reject`（返回 `507`） |
+| `CSP_FRAME_ANCESTORS` | `'self' https: http://localhost:* http://127.0.0.1:*` | CSP `frame-ancestors` 策略，默认兼容侧边栏插件嵌入；纯独立站点可改为 `'none'` |
 
 ## Nginx 反向代理
 
-将示例域名和上游端口替换为实际值。`/s/` 交给 Express 生成分享元数据，其他请求（含静态资源、`/api/` 和 `/raw/`）也转发到同一服务。
+将示例域名和上游端口替换为实际值，并在反代层显式覆写 `X-Forwarded-Host` 与 `X-Forwarded-Proto`，避免透传客户端伪造的转发头：
 
 ```nginx
 server {
@@ -62,9 +71,10 @@ server {
     client_max_body_size 1m;
 
     proxy_http_version 1.1;
-    proxy_set_header Host $http_host;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header Host              $http_host;
+    proxy_set_header X-Real-IP         $remote_addr;
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Host  $http_host;
     proxy_set_header X-Forwarded-Proto $scheme;
 
     location /s/ {

@@ -1,11 +1,12 @@
 import type { ElementContent } from 'hast'
 import type { Root } from 'mdast'
-import { memo } from 'react'
+import { memo, useMemo } from 'react'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import { visit } from 'unist-util-visit'
 import { preprocessAiMarkdown } from '../lib/markdownPreprocess'
+import { MAX_AUTO_MERMAID } from '../lib/previewBudget'
 import { CodeBlock } from './CodeBlock'
 import MermaidBlock from './MermaidBlock'
 
@@ -42,43 +43,52 @@ function codeText(node: ElementContent): string {
   return node.type === 'element' ? node.children.map(codeText).join('') : ''
 }
 
-const components: Components = {
-  pre({ node, children }) {
-    const element = node?.children[0]
-    if (element?.type !== 'element' || element.tagName !== 'code') {
-      return <pre className="overflow-x-auto">{children}</pre>
-    }
+function createComponents(): Components {
+  let mermaidIndex = 0
+  return {
+    pre({ node, children }) {
+      const element = node?.children[0]
+      if (element?.type !== 'element' || element.tagName !== 'code') {
+        return <pre className="overflow-x-auto">{children}</pre>
+      }
 
-    const classes = element.properties.className
-    const languageClass = Array.isArray(classes)
-      ? classes.find(name => /^lang(?:uage)?-/.test(String(name)))
-      : undefined
-    const language = languageClass ? String(languageClass).replace(/^lang(?:uage)?-/, '') : 'text'
-    // mdast adds one newline when converting a code node to <pre><code>.
-    const code = codeText(element).replace(/\n$/, '')
-    if (language.toLowerCase() === 'mermaid') return <MermaidBlock code={code} />
+      const classes = element.properties.className
+      const languageClass = Array.isArray(classes)
+        ? classes.find(name => /^lang(?:uage)?-/.test(String(name)))
+        : undefined
+      const language = languageClass ? String(languageClass).replace(/^lang(?:uage)?-/, '') : 'text'
+      // mdast adds one newline when converting a code node to <pre><code>.
+      const code = codeText(element).replace(/\n$/, '')
+      if (language.toLowerCase() === 'mermaid') {
+        const defer = mermaidIndex >= MAX_AUTO_MERMAID
+        mermaidIndex += 1
+        return <MermaidBlock code={code} defer={defer} />
+      }
 
-    return (
-      <CodeBlock language={language} code={code}>
-        <pre className="overflow-x-auto">{children}</pre>
-      </CodeBlock>
-    )
-  },
-  table({ node, ...props }) {
-    return (
-      <div className="table-wrap my-5 w-full overflow-x-auto rounded-lg border">
-        <table {...props} />
-      </div>
-    )
-  },
-  a({ node, href, ...props }) {
-    return <a href={href} target={href?.startsWith('#') ? undefined : '_blank'} rel="noreferrer" {...props} />
-  },
+      return (
+        <CodeBlock language={language} code={code}>
+          <pre className="overflow-x-auto">{children}</pre>
+        </CodeBlock>
+      )
+    },
+    table({ node, ...props }) {
+      return (
+        <div className="table-wrap my-5 w-full overflow-x-auto rounded-lg border">
+          <table {...props} />
+        </div>
+      )
+    },
+    a({ node, href, ...props }) {
+      return <a href={href} target={href?.startsWith('#') ? undefined : '_blank'} rel="noreferrer" {...props} />
+    },
+  }
 }
 
 const highlightOptions = { ignoreMissing: true, plainText: ['mermaid'] }
 
 export const MarkdownRenderer = memo(function MarkdownRenderer({ content, articleTitle }: MarkdownProps) {
+  const prepared = useMemo(() => preprocessAiMarkdown(content), [content])
+  const components = createComponents()
   return (
     <div className="markdown-body prose min-w-0 max-w-full break-words">
       <Markdown
@@ -86,7 +96,7 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({ content, articl
         rehypePlugins={[rehypeKatex, [rehypeHighlight, highlightOptions]]}
         components={components}
       >
-        {preprocessAiMarkdown(content)}
+        {prepared}
       </Markdown>
     </div>
   )
