@@ -13,7 +13,7 @@ if (process.env.NODE_ENV === 'production' && !resolvePublicBaseUrl(process.env.P
   )
 }
 
-const { app, db } = createApp()
+const { app, db, roomHub } = createApp()
 const server = app.listen(port, '0.0.0.0')
 
 server.once('listening', () => {
@@ -30,6 +30,7 @@ server.once('error', (error) => {
 server.once('close', () => db.close())
 
 function shutdown() {
+  roomHub.closeAll()
   server.close()
 }
 

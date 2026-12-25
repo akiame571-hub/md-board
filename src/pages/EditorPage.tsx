@@ -1,6 +1,7 @@
-import { Eraser, Eye, GitFork, Link2, LoaderCircle, PencilLine, RefreshCw, Sparkles, Type, X } from 'lucide-react'
+import { Eraser, Eye, GitFork, Link2, LoaderCircle, MessagesSquare, PencilLine, RefreshCw, Sparkles, Type, X } from 'lucide-react'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import CreateRoomModal from '../components/CreateRoomModal'
 import EmptyPreview from '../components/EmptyPreview'
 import Header from '../components/Header'
 import MarkdownContent from '../components/MarkdownContent'
@@ -44,6 +45,7 @@ export default function EditorPage() {
   const [previewing, setPreviewing] = useState(false)
   const [publishing, setPublishing] = useState(false)
   const [published, setPublished] = useState<CreatedPaste>()
+  const [creatingRoom, setCreatingRoom] = useState(false)
   const [renderedContent, setRenderedContent] = useState(fork?.content ?? '')
   const editor = useRef<HTMLTextAreaElement>(null)
   const isDesktop = useIsDesktop()
@@ -109,6 +111,12 @@ export default function EditorPage() {
   return (
     <div className="editor-page">
       <Header>
+        <button
+          className="secondary-button room-entry" title="协作对话房" aria-label="协作对话房"
+          onClick={() => setCreatingRoom(true)}
+        >
+          <MessagesSquare size={17} /><span className="hidden sm:inline">协作对话房</span>
+        </button>
         <button className="primary-button publish" disabled={publishing} onClick={publish}>
           {publishing ? <LoaderCircle className="animate-spin" size={17} /> : <Link2 size={18} />}
           {publishing ? '正在生成…' : '生成分享链接'}
@@ -200,6 +208,7 @@ export default function EditorPage() {
       </main>
 
       {published && <ShareModal paste={published} onClose={() => setPublished(undefined)} />}
+      {creatingRoom && <CreateRoomModal onClose={() => setCreatingRoom(false)} />}
     </div>
   )
 }

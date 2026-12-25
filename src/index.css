@@ -235,6 +235,19 @@
 
   .share-modal { width: min(460px, 92%); background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 17px; box-shadow: var(--shadow); }
   .share-modal::backdrop { background: rgb(8 12 11 / 55%); backdrop-filter: blur(4px); }
+  .room-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .room-form label { display: grid; gap: 7px; min-width: 0; }
+  .room-form .field { width: 100%; background: var(--page); color: var(--ink); }
+  .room-form textarea { resize: vertical; min-height: 76px; }
+  .room-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: clamp(16px, 3vw, 24px); }
+  .room-badge { background: var(--raised); color: var(--muted); border-radius: 12px; padding: 3px 10px; }
+  @media (max-width: 639px) {
+    .room-entry { width: 36px; min-height: 36px; padding: 0; }
+    .editor-page .publish { padding-inline: 9px; }
+  }
+  @media (max-width: 420px) {
+    .editor-page .publish svg { display: none; }
+  }
   .toast {
     position: fixed;
     z-index: 10;

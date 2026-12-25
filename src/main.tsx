@@ -6,6 +6,7 @@ import './index.css'
 import { ThemeProvider } from './components/Theme'
 import { ToastProvider } from './components/Toast'
 import EditorPage from './pages/EditorPage'
+import RoomPage from './pages/RoomPage'
 import ViewerPage from './pages/ViewerPage'
 
 createRoot(document.getElementById('root')!).render(
@@ -16,6 +17,7 @@ createRoot(document.getElementById('root')!).render(
           <Routes>
             <Route path="/" element={<EditorPage />} />
             <Route path="/s/:id" element={<ViewerPage />} />
+            <Route path="/r/:id" element={<RoomPage />} />
             <Route path="*" element={<ViewerPage />} />
           </Routes>
         </ToastProvider>

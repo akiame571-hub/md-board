@@ -9,6 +9,18 @@ export const PREVIEW_MANUAL_MERMAID = 15
 export const PREVIEW_DEBOUNCE_MS = 450
 export const MAX_AUTO_MERMAID = 12
 
+// A parsed code block keeps the same slot across StrictMode renders and poll updates.
+export function createMermaidBudget() {
+  const allocated = new Set<string>()
+  return (sequence: number, offset: number) => {
+    const key = sequence + ':' + offset
+    if (allocated.has(key)) return true
+    if (allocated.size >= MAX_AUTO_MERMAID) return false
+    allocated.add(key)
+    return true
+  }
+}
+
 export interface PreviewBudget {
   mode: PreviewMode
   bytes: number

@@ -11,6 +11,7 @@ import {
   type EvictionPolicy,
 } from './db.js'
 import { createRateLimiter } from './rateLimit.js'
+import { roomRoutes } from './roomRoutes.js'
 import {
   clampCodePoints,
   extractSummary,
@@ -144,11 +145,12 @@ export function createApp(options: AppOptions = {}) {
     now: options.now,
   })
 
-  const postLimiter = createRateLimiter({
+  const rateOptions = {
     windowMs: parseNonNegativeInt(options.rateLimitWindowMs, 'RATE_LIMIT_WINDOW_MS', 60_000),
     maxRequests: parseNonNegativeInt(options.rateLimitMaxPosts, 'RATE_LIMIT_MAX_POSTS', 20),
     now: options.now,
-  })
+  }
+  const postLimiter = createRateLimiter(rateOptions)
 
   const distDir = resolve(options.distDir ?? 'dist')
   const indexPath = join(distDir, 'index.html')
@@ -163,7 +165,12 @@ export function createApp(options: AppOptions = {}) {
     next()
   })
 
+  app.use('/api/rooms', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store')
+    next()
+  })
   app.use(express.json({ limit: '1mb' }))
+  app.use('/api/rooms', roomRoutes(db, rateOptions))
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' })
@@ -254,6 +261,22 @@ export function createApp(options: AppOptions = {}) {
   })
 
   if (cachedIndexHtml !== null) {
+    app.head('/r/:id', (req, res) => {
+      res.set('Content-Security-Policy', appCsp).type('html').status(db.roomExists(req.params.id) ? 200 : 404).end()
+    })
+    app.get('/r/:id', (req, res) => {
+      const room = db.getRoomById(req.params.id)
+      const origin = publicOrigin(req, configuredOrigin, trustProxyEnabled)
+      const meta = {
+        title: room?.title ?? '协作房不存在',
+        description: room ? room.topic || 'AI Agent 多轮协作对话房' : '协作房不存在或已过期',
+        url: `${origin}/r/${encodeURIComponent(req.params.id)}`,
+        image: `${origin}/og-card.png`,
+      }
+      res.set('Content-Security-Policy', appCsp).status(room ? 200 : 404).type('html')
+        .send(injectMetaIntoHtml(cachedIndexHtml, meta))
+    })
+
     app.head('/s/:id', (req, res) => {
       res
         .set('Content-Security-Policy', appCsp)
@@ -303,7 +326,7 @@ export function createApp(options: AppOptions = {}) {
     }
     const err = error as { type?: string; status?: number; statusCode?: number } | null
     if (err?.type === 'entity.too.large') {
-      res.status(413).json(tooLarge)
+      res.status(413).json(req.path.startsWith('/api/rooms') ? { error: '请求体过大' } : tooLarge)
       return
     }
     if (err?.type === 'entity.parse.failed') {
@@ -323,5 +346,5 @@ export function createApp(options: AppOptions = {}) {
   }
   app.use(terminalErrorHandler)
 
-  return { app, db, postLimiter }
+  return { app, db, postLimiter, roomHub: db.roomHub }
 }

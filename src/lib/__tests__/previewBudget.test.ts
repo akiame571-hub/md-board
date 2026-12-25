@@ -1,11 +1,26 @@
 import { describe, expect, it } from 'vitest'
 import {
   analyzePreviewBudget,
+  createMermaidBudget,
   PREVIEW_DEBOUNCE_BYTES,
   PREVIEW_MANUAL_BYTES,
 } from '../previewBudget'
 
 describe('preview complexity budget', () => {
+  it('shares twelve diagram slots across messages and counts repeated renders only once', () => {
+    const claim = createMermaidBudget()
+    for (let seq = 1; seq <= 4; seq++) {
+      for (const offset of [0, 18, 36]) {
+        expect(claim(seq, offset)).toBe(true)
+        expect(claim(seq, offset)).toBe(true)
+      }
+    }
+    expect(claim(4, 54)).toBe(false)
+    expect(claim(5, 0)).toBe(false)
+    expect(claim(1, 0)).toBe(true)
+    expect(createMermaidBudget()(5, 0)).toBe(true)
+  })
+
   it('stays in live mode for typical AI answers', () => {
     const budget = analyzePreviewBudget('# Hello\n\n\\(E = mc^2\\)\n```mermaid\nflowchart LR\nA-->B\n```')
     expect(budget.mode).toBe('live')

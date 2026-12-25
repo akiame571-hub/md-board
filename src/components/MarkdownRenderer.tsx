@@ -6,7 +6,7 @@ import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import { visit } from 'unist-util-visit'
 import { preprocessAiMarkdown } from '../lib/markdownPreprocess'
-import { MAX_AUTO_MERMAID } from '../lib/previewBudget'
+import { createMermaidBudget } from '../lib/previewBudget'
 import { CodeBlock } from './CodeBlock'
 import MermaidBlock from './MermaidBlock'
 
@@ -19,6 +19,8 @@ const [{ default: rehypeKatex }, { default: rehypeHighlight }] = await Promise.a
 export interface MarkdownProps {
   content: string
   articleTitle?: string
+  mermaidBudget?: ReturnType<typeof createMermaidBudget>
+  sequence?: number
 }
 
 function prepareDocument({ articleTitle }: { articleTitle?: string }) {
@@ -43,8 +45,7 @@ function codeText(node: ElementContent): string {
   return node.type === 'element' ? node.children.map(codeText).join('') : ''
 }
 
-function createComponents(): Components {
-  let mermaidIndex = 0
+function createComponents(mermaidBudget = createMermaidBudget(), sequence = 0): Components {
   return {
     pre({ node, children }) {
       const element = node?.children[0]
@@ -60,8 +61,8 @@ function createComponents(): Components {
       // mdast adds one newline when converting a code node to <pre><code>.
       const code = codeText(element).replace(/\n$/, '')
       if (language.toLowerCase() === 'mermaid') {
-        const defer = mermaidIndex >= MAX_AUTO_MERMAID
-        mermaidIndex += 1
+        const offset = node?.position?.start.offset
+        const defer = offset === undefined || !mermaidBudget(sequence, offset)
         return <MermaidBlock code={code} defer={defer} />
       }
 
@@ -86,9 +87,9 @@ function createComponents(): Components {
 
 const highlightOptions = { ignoreMissing: true, plainText: ['mermaid'] }
 
-export const MarkdownRenderer = memo(function MarkdownRenderer({ content, articleTitle }: MarkdownProps) {
+export const MarkdownRenderer = memo(function MarkdownRenderer({ content, articleTitle, mermaidBudget, sequence }: MarkdownProps) {
   const prepared = useMemo(() => preprocessAiMarkdown(content), [content])
-  const components = createComponents()
+  const components = createComponents(mermaidBudget, sequence)
   return (
     <div className="markdown-body prose min-w-0 max-w-full break-words">
       <Markdown
